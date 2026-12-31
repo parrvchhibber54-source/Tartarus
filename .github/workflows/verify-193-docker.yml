@@ -1,0 +1,27 @@
+name: Issue 193 Docker verification
+on:
+  push:
+    branches: [verify/193-docker]
+permissions:
+  contents: read
+jobs:
+  carving:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Build repository backend Docker image
+        run: docker build -f docker/backend.Dockerfile -t tartarus-193-verification .
+      - name: Run carving tests with both sample directories mounted
+        run: |
+          docker run --rm --network none \
+            --mount "type=bind,src=$PWD/samples/zip,dst=/samples/zip,readonly" \
+            --mount "type=bind,src=$PWD/samples/appended-zip,dst=/samples/appended-zip,readonly" \
+            tartarus-193-verification sh -ec '
+              command -v binwalk
+              command -v foremost
+              command -v prlimit
+              python -m unittest discover -s tests -p test_carving.py -v
+            '
